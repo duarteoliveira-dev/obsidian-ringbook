@@ -12,6 +12,7 @@ export type SectionRef = Section | typeof NO_SECTION;
 export interface PluginData {
 	settings: RingbookSettings;
 	order: Record<string, string[]>;
+	colorSlots: Record<string, number>;
 	lastNotebookPath: string | null;
 	lastSectionPath: string | null;
 	treeWidth: number | null;
@@ -51,6 +52,7 @@ export interface ExplorerHost {
 	clearFocus(): void;
 	reopenNotebook(notebook: Notebook): void;
 	toggleSection(notebook: Notebook, section: Section): void;
+	titleFor(note: TFile): string;
 	persist(): Promise<void>;
 	refresh(): void;
 }

@@ -1,7 +1,7 @@
 import { Menu, Notice, setIcon, TFolder } from 'obsidian';
 import { NO_SECTION } from '../types';
 import type { DragPayload, ExplorerHost } from '../types';
-import { colorForIndex } from '../utils/colors';
+import { assignColorSlots, colorForIndex } from '../utils/colors';
 import { NOTEBOOK_ICON, ROOT_ORDER_KEY } from '../utils/constants';
 import { sortItems } from '../utils/order-store';
 import {
@@ -182,12 +182,19 @@ export class TreeRenderer {
 		const parent = focus.parent;
 		if (parent && parent !== notebook) {
 			const subs = sortItems(getSections(parent), subsectionsOrderKey(parent), pluginData.order);
-			const color = colorForIndex(firstColor, sections.indexOf(parent));
+			const color = this.colorFor(firstColor, sections, parent);
 			this.renderSection(list, notebook, focus, subs, color, parent);
 			return;
 		}
-		const color = colorForIndex(firstColor, sections.indexOf(focus));
+		const color = this.colorFor(firstColor, sections, focus);
 		this.renderSection(list, notebook, focus, sections, color);
+	}
+
+	/** Color for `item`, stable across reordering of `siblings`. */
+	private colorFor(baseHex: string, siblings: TFolder[], item: TFolder): string {
+		const { colorSlots } = this.host.pluginData;
+		if (assignColorSlots(colorSlots, siblings)) void this.host.persist();
+		return colorForIndex(baseHex, colorSlots[item.path] ?? 0);
 	}
 
 	private renderClosedFooter(closed: TFolder[]): void {
@@ -234,7 +241,7 @@ export class TreeRenderer {
 		if (settings.colorNotebookIcons) {
 			icon.style.setProperty(
 				'--onb-icon-color',
-				colorForIndex(settings.firstNotebookColor, notebooks.indexOf(notebook)),
+				this.colorFor(settings.firstNotebookColor, notebooks, notebook),
 			);
 		}
 		setIcon(icon, NOTEBOOK_ICON);
@@ -276,11 +283,11 @@ export class TreeRenderer {
 		const inner = wrapper.createDiv({ cls: 'onb-sections-inner' });
 		const showAll = !searching || this.matches(notebook);
 		if (showAll && getLooseFiles(notebook).length > 0) this.renderNoSection(inner, notebook);
-		sections.forEach((section, index) => {
-			if (!showAll && !this.sectionVisible(section)) return;
-			const color = colorForIndex(this.host.pluginData.settings.firstSectionColor, index);
+		for (const section of sections) {
+			if (!showAll && !this.sectionVisible(section)) continue;
+			const color = this.colorFor(this.host.pluginData.settings.firstSectionColor, sections, section);
 			this.renderSection(inner, notebook, section, sections, color);
-		});
+		}
 	}
 
 	private renderNoSection(list: HTMLElement, notebook: TFolder): void {
@@ -350,6 +357,8 @@ export class TreeRenderer {
 				if (p.type === 'note') return 'into';
 				if (p.type !== 'section' || p.path === section.path) return null;
 				if (parentSection && !sections.some((s) => s.path === p.path)) return null;
+				// Only top-level sections can hold subsections, and only one level deep.
+				if (!parentSection && !this.hasSubfolders(p.path)) return 'both';
 				return 'reorder';
 			},
 			onDrop: (payload, zone) =>
@@ -365,6 +374,11 @@ export class TreeRenderer {
 		const inner = wrapper.createDiv({ cls: 'onb-sections-inner' });
 		const shown = searching && !this.matches(section) ? subs.filter((s) => this.matches(s)) : subs;
 		for (const sub of shown) this.renderSection(inner, notebook, sub, subs, color, section);
+	}
+
+	private hasSubfolders(path: string): boolean {
+		const folder = this.host.app.vault.getAbstractFileByPath(path);
+		return folder instanceof TFolder && getSections(folder).length > 0;
 	}
 
 	private async dropOnNotebook(
@@ -405,6 +419,10 @@ export class TreeRenderer {
 		if (!moved || moved === section) return;
 		if (payload.type === 'note') {
 			await actions.moveInto(moved, section);
+			return;
+		}
+		if (zone === 'into') {
+			if (await actions.moveInto(moved, section)) this.host.refresh();
 			return;
 		}
 		if (zone !== 'before' && zone !== 'after') return;

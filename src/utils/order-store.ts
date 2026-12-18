@@ -70,6 +70,11 @@ export function registerOrderMigration(
 				oldPath,
 				file.path,
 			);
+			const slots: Record<string, number> = {};
+			for (const [path, slot] of Object.entries(plugin.pluginData.colorSlots)) {
+				slots[remapPath(path, oldPath, file.path)] = slot;
+			}
+			plugin.pluginData.colorSlots = slots;
 			const { focusPath } = plugin.pluginData;
 			if (focusPath) plugin.pluginData.focusPath = remapPath(focusPath, oldPath, file.path);
 			plugin.pluginData.hiddenNotebooks = plugin.pluginData.hiddenNotebooks.map((p) =>
@@ -80,8 +85,10 @@ export function registerOrderMigration(
 	);
 	plugin.registerEvent(
 		plugin.app.vault.on('delete', (file) => {
-			const { hiddenNotebooks } = plugin.pluginData;
-			if (!hiddenNotebooks.includes(file.path)) return;
+			const { hiddenNotebooks, colorSlots } = plugin.pluginData;
+			for (const path of Object.keys(colorSlots)) {
+				if (path === file.path || path.startsWith(`${file.path}/`)) delete colorSlots[path];
+			}
 			plugin.pluginData.hiddenNotebooks = hiddenNotebooks.filter((p) => p !== file.path);
 			void plugin.savePluginData();
 		}),

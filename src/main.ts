@@ -55,6 +55,7 @@ export default class RingbookPlugin extends Plugin {
 			...saved,
 			settings: { ...DEFAULT_SETTINGS, ...inheritedNotebookColor, ...savedSettings },
 			order: saved?.order ?? {},
+			colorSlots: { ...saved?.colorSlots },
 			hiddenNotebooks: [...(saved?.hiddenNotebooks ?? [])],
 			focusPath: null,
 		};

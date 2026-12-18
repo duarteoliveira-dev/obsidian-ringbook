@@ -41,6 +41,7 @@ export const DEFAULT_SETTINGS: RingbookSettings = {
 export const DEFAULT_DATA: PluginData = {
 	settings: DEFAULT_SETTINGS,
 	order: {},
+	colorSlots: {},
 	lastNotebookPath: null,
 	lastSectionPath: null,
 	treeWidth: null,

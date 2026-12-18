@@ -5,6 +5,7 @@ import type RingbookPlugin from '../main';
 import { VIEW_TYPE_NOTEBOOK_EXPLORER, RIBBON_ICON } from '../utils/constants';
 import { FileActions } from '../utils/file-actions';
 import { remapPath, sortItems } from '../utils/order-store';
+import { FrontMatterTitles } from '../utils/front-matter-title';
 import { createScheduler } from '../utils/refresh-scheduler';
 import { getFolder, getLooseFiles, getNotebooks, getNotes, getSections, notesOrderKey } from '../utils/vault-tree';
 import { NoteListRenderer } from './note-list-renderer';
@@ -27,6 +28,11 @@ export class NotebookExplorerView extends ItemView implements ExplorerHost {
 	private schedule = createScheduler(() => {
 		if (!this.closed) this.render();
 	});
+	private titles = new FrontMatterTitles(this.app, () => this.schedule());
+
+	titleFor(note: TFile): string {
+		return this.titles.titleFor(note);
+	}
 
 	constructor(
 		leaf: WorkspaceLeaf,
@@ -119,10 +125,12 @@ export class NotebookExplorerView extends ItemView implements ExplorerHost {
 			}),
 		);
 		this.render();
+		this.titles.start();
 	}
 
 	async onClose() {
 		this.closed = true;
+		this.titles.stop();
 	}
 
 	refresh(): void {

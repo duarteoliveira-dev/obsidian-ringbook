@@ -62,3 +62,30 @@ export function colorForIndex(baseHex: string, index: number): string {
 		l: hasHue ? base.l : FALLBACK_LIGHTNESS,
 	});
 }
+
+/**
+ * Stable color slot for `item` among `siblings`. Slots are remembered in
+ * `slots` so a folder keeps its color when siblings are reordered, added or
+ * removed. Unassigned siblings get the lowest free slot, in the order given,
+ * so existing layouts keep their current colors. Returns whether `slots` was changed.
+ */
+export function assignColorSlots(
+	slots: Record<string, number>,
+	siblings: { path: string }[],
+): boolean {
+	const used = new Set<number>();
+	for (const s of siblings) {
+		const slot = slots[s.path];
+		if (slot !== undefined) used.add(slot);
+	}
+	let changed = false;
+	let next = 0;
+	for (const s of siblings) {
+		if (slots[s.path] !== undefined) continue;
+		while (used.has(next)) next++;
+		slots[s.path] = next;
+		used.add(next);
+		changed = true;
+	}
+	return changed;
+}

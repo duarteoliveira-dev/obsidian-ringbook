@@ -64,7 +64,7 @@ export class NoteListRenderer {
 			row.toggleClass('is-selected', note.path === activePath);
 			row.createSpan({
 				cls: 'onb-row-title',
-				text: note.basename,
+				text: this.host.titleFor(note),
 			});
 			if (note.extension !== 'md') {
 				row.createSpan({ cls: 'onb-note-tag', text: note.extension });
@@ -72,6 +72,15 @@ export class NoteListRenderer {
 
 			row.addEventListener('click', (evt) => {
 				void app.workspace.getLeaf(Keymap.isModEvent(evt)).openFile(note);
+			});
+			// Middle-click fires auxclick, not click. Block mousedown to avoid autoscroll.
+			row.addEventListener('mousedown', (evt) => {
+				if (evt.button === 1) evt.preventDefault();
+			});
+			row.addEventListener('auxclick', (evt) => {
+				if (evt.button !== 1) return;
+				evt.preventDefault();
+				void app.workspace.getLeaf('tab').openFile(note);
 			});
 			row.addEventListener('contextmenu', (evt) => {
 				evt.preventDefault();

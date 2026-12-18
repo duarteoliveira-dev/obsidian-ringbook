@@ -2,6 +2,20 @@
 
 All notable changes to Ringbook are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-18
+
+Requires Obsidian 1.13.0 or later.
+
+### Added
+
+- Notes show their title from the Front Matter Title plugin when it is installed and its **Explorer** feature is on.
+- Middle-click a note to open it in a new tab, like in the File explorer.
+
+### Fixed
+
+- You can drag a top-level section onto another section to make it a subsection. Drop on the middle of the row to nest, or near the top or bottom edge to reorder. Sections that already have subsections can only be reordered.
+- Notebooks and sections keep their color when you reorder, add, or remove items. Colors used to depend on position in the list.
+
 ## [1.1.1] - 2026-11-28
 
 Requires Obsidian 1.13.0 or later.
